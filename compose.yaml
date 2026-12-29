@@ -1,0 +1,23 @@
+# Desenvolvimento: só o banco. O compose de produção, com o Caddy, entra na etapa 5.
+name: lumia-auth
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${LUMIA_AUTH_DB_PORT:-5432}:5432"
+    environment:
+      POSTGRES_USER: ${LUMIA_AUTH_DB_USER:?Defina LUMIA_AUTH_DB_USER}
+      POSTGRES_PASSWORD: ${LUMIA_AUTH_DB_PASS:?Defina LUMIA_AUTH_DB_PASS}
+      POSTGRES_DB: ${LUMIA_AUTH_DB_NAME:?Defina LUMIA_AUTH_DB_NAME}
+    volumes:
+      # A partir do PostgreSQL 18, o volume é montado em /var/lib/postgresql.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db-data:
