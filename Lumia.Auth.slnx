@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Application/Application.csproj" />
+  <Project Path="Persistence.Test/Persistence.Test.csproj" />
+  <Project Path="Persistence/Persistence.csproj" />
+  <Project Path="Server.Test/Server.Test.csproj" />
+  <Project Path="Server/Server.csproj" />
+</Solution>
