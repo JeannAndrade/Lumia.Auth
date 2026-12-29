@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    # ubuntu-latest já traz o Docker, usado pelos testes que sobem o PostgreSQL.
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Obter o repositório
+        uses: actions/checkout@v7
+
+      - name: Instalar o .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Compilar e testar
+        run: dotnet test Lumia.Auth.slnx --configuration Release
