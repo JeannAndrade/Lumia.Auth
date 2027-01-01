@@ -1,0 +1,21 @@
+@page "/entrar"
+@model EntrarModel
+@{
+    ViewData["Title"] = "Entrar";
+}
+
+<form method="post">
+    <div asp-validation-summary="ModelOnly" class="erro"></div>
+
+    <label asp-for="Dados.Usuario"></label>
+    <input asp-for="Dados.Usuario" autocomplete="username" autofocus />
+    <span asp-validation-for="Dados.Usuario" class="erro"></span>
+
+    <label asp-for="Dados.Senha"></label>
+    <input asp-for="Dados.Senha" autocomplete="current-password" />
+    <span asp-validation-for="Dados.Senha" class="erro"></span>
+
+    <button type="submit">Entrar</button>
+</form>
+
+<p><a asp-page="/Registrar" asp-route-returnUrl="@Model.ReturnUrl">Criar uma conta</a></p>

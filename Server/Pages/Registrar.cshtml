@@ -1,0 +1,41 @@
+@page "/registrar"
+@model RegistrarModel
+@{
+    ViewData["Title"] = "Criar conta";
+}
+
+<form method="post">
+    <div asp-validation-summary="ModelOnly" class="erro"></div>
+
+    <label asp-for="Dados.Nome"></label>
+    <input asp-for="Dados.Nome" autocomplete="given-name" autofocus />
+    <span asp-validation-for="Dados.Nome" class="erro"></span>
+
+    <label asp-for="Dados.Sobrenome"></label>
+    <input asp-for="Dados.Sobrenome" autocomplete="family-name" />
+    <span asp-validation-for="Dados.Sobrenome" class="erro"></span>
+
+    <label asp-for="Dados.Usuario"></label>
+    <input asp-for="Dados.Usuario" autocomplete="username" />
+    <span asp-validation-for="Dados.Usuario" class="erro"></span>
+
+    <label asp-for="Dados.Email"></label>
+    <input asp-for="Dados.Email" autocomplete="email" />
+    <span asp-validation-for="Dados.Email" class="erro"></span>
+
+    <label asp-for="Dados.Telefone"></label>
+    <input asp-for="Dados.Telefone" autocomplete="tel" />
+    <span asp-validation-for="Dados.Telefone" class="erro"></span>
+
+    <label asp-for="Dados.Senha"></label>
+    <input asp-for="Dados.Senha" autocomplete="new-password" />
+    <span asp-validation-for="Dados.Senha" class="erro"></span>
+
+    <label asp-for="Dados.Confirmacao"></label>
+    <input asp-for="Dados.Confirmacao" autocomplete="new-password" />
+    <span asp-validation-for="Dados.Confirmacao" class="erro"></span>
+
+    <button type="submit">Criar conta</button>
+</form>
+
+<p><a asp-page="/Entrar" asp-route-returnUrl="@Model.ReturnUrl">Já tenho conta</a></p>

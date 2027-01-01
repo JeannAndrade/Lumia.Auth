@@ -1,0 +1,11 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { margin: 0; display: flex; justify-content: center; }
+main { width: min(100% - 2rem, 22rem); margin-block: 3rem; }
+h1 { font-size: 1.5rem; }
+form { display: flex; flex-direction: column; gap: .35rem; }
+label { margin-top: .5rem; }
+input, button { font: inherit; padding: .5rem; }
+button { margin-top: 1rem; cursor: pointer; }
+.erro { color: #c62828; font-size: .875rem; }
+.erro ul { margin: 0; padding-left: 1.25rem; }
+.validation-summary-valid { display: none; }
