@@ -1,0 +1,11 @@
+@page "/"
+@model IndexModel
+@{
+    ViewData["Title"] = "Sua conta";
+}
+
+<p>Você está conectado como <strong>@User.Identity?.Name</strong>.</p>
+
+<form method="post" asp-page="/Sair">
+    <button type="submit">Sair</button>
+</form>

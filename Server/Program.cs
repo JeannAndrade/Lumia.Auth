@@ -6,6 +6,9 @@ using LumiaFoundation.Logger.LoggerService;
 using NLog.Extensions.Logging;
 using Persistence.Context;
 using Persistence.Extensions;
+using Server.Comandos;
+using Server.Extensions;
+using Server.Seguranca;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,6 +24,12 @@ builder.Logging.ClearProviders();
 builder.Logging.AddNLog();
 #endregion
 
+#region Contas
+builder.Services.AdicionarContas();
+builder.Services.AdicionarLimiteDeTentativas();
+builder.Services.AddRazorPages();
+#endregion
+
 #region Saúde
 builder.Services
     .AddHealthChecks()
@@ -29,6 +38,27 @@ builder.Services
 
 var app = builder.Build();
 
+if (args.Contains(MigrarBanco.Nome))
+{
+    using var cancelamento = new CancellationTokenSource();
+    Console.CancelKeyPress += (_, evento) =>
+    {
+        evento.Cancel = true;
+        cancelamento.Cancel();
+    };
+
+    await MigrarBanco.ExecutarAsync(app.Services, cancelamento.Token);
+    return;
+}
+
+app.UseExceptionHandler("/erro");
+app.UseStaticFiles();
+app.UseRouting();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapRazorPages();
 app.MapLumiaHealthChecks();
 
 app.Run();
