@@ -33,6 +33,4 @@ dotnet test
 
 Os testes sobem o próprio PostgreSQL em contêiner; basta o Docker estar em execução.
 
-## Cuidado
-
-Com `ASPNETCORE_ENVIRONMENT=Development`, o `Lumia.Foundation.EFRepository` 0.16.0 escreve no console a string de conexão **com a senha**.
+O GitHub Actions roda os mesmos testes em cada pull request e na `main` (`.github/workflows/ci.yml`).
