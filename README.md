@@ -48,6 +48,7 @@ A cada mudança de modelo, crie a migration e faça o commit dela:
 
 ```bash
 dotnet tool restore
+dotnet restore
 set -a; source .env; set +a
 dotnet ef migrations add NomeDaMigration --project Persistence --startup-project Persistence
 ```
