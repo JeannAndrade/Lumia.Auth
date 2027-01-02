@@ -1,0 +1,48 @@
+name: Verificar etapa 3 (temporário)
+on:
+  push:
+    branches: [etapa-3-openid]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Migration descartável e testes
+        env:
+          LUMIA_AUTH_DB_HOST: localhost
+          LUMIA_AUTH_DB_PORT: "5432"
+          LUMIA_AUTH_DB_NAME: x
+          LUMIA_AUTH_DB_USER: x
+          LUMIA_AUTH_DB_PASS: x
+        run: |
+          dotnet tool restore
+          dotnet build Lumia.Auth.slnx
+          dotnet ef migrations add Descartavel --project Persistence --startup-project Persistence
+          dotnet test Lumia.Auth.slnx
+      - name: Compose com HTTPS
+        if: always()
+        run: |
+          sed 's/^LUMIA_AUTH_DB_PASS=$/LUMIA_AUTH_DB_PASS=Ficticia123/' .env.example > .env
+          echo 'LUMIA_AUTH_SEGREDO_VAULT=segredo-ficticio-com-mais-de-32-caracteres' >> .env
+          echo '{"Sistemas":[{"Id":"vault","Nome":"Vault","Api":"vault-api","VariavelDoSegredo":"LUMIA_AUTH_SEGREDO_VAULT","RedirectUris":["https://vault.lumia.internal/signin-oidc"]}]}' > sistemas.json
+          docker compose up --build -d || { docker compose logs; exit 1; }
+          sleep 5
+          docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./caddy-root.crt
+          c() { curl -sS --cacert caddy-root.crt --resolve auth.lumia.internal:443:127.0.0.1 "$@"; }
+          c -w '\nready=%{http_code}\n' https://auth.lumia.internal/health/ready
+          c https://auth.lumia.internal/.well-known/openid-configuration | tee d.json; echo
+          kid=$(c https://auth.lumia.internal/.well-known/jwks | grep -o '"kid": *"[^"]*"' | head -1)
+          token=$(c -c j -b j https://auth.lumia.internal/registrar | grep -oP 'name="__RequestVerificationToken" type="hidden" value="\K[^"]+')
+          c -o /dev/null -w 'registro=%{http_code}\n' -c j -b j https://auth.lumia.internal/registrar \
+            --data-urlencode "__RequestVerificationToken=$token" -d Dados.Nome=Ana -d Dados.Sobrenome=Teste \
+            -d Dados.Usuario=ana -d Dados.Email=ana@exemplo.test -d Dados.Senha=Senha-Teste-1 -d Dados.Confirmacao=Senha-Teste-1
+          c -o /dev/null -w 'autorizar=%{http_code} %{redirect_url}\n' -b j 'https://auth.lumia.internal/connect/authorize?client_id=vault&redirect_uri=https%3A%2F%2Fvault.lumia.internal%2Fsignin-oidc&response_type=code&scope=openid&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256'
+          docker compose up -d --force-recreate --no-deps server; sleep 20
+          [ "$kid" = "$(c https://auth.lumia.internal/.well-known/jwks | grep -o '"kid": *"[^"]*"' | head -1)" ] && echo "chave=mantida" || echo "chave=MUDOU"
+          c -o /dev/null -w 'sessao=%{http_code}\n' -b j https://auth.lumia.internal/
+          docker compose logs server | grep -iE '"level":"(Error|Warn)"' | head
