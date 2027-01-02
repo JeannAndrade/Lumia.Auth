@@ -5,10 +5,11 @@ using LumiaFoundation.Testing.Database;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Persistence.Configuration;
+using Persistence.Context;
 using Persistence.Entidades;
-using Server.Comandos;
 
 namespace Server.Test;
 
@@ -32,7 +33,9 @@ internal static class ServidorDeTeste
             builder.UseSetting("LimiteDeTentativas:Tentativas", tentativas.ToString());
         });
 
-        await MigrarBanco.ExecutarAsync(servidor.Services, CancellationToken.None);
+        // Em produção quem migra é o container "migrations"; o servidor nunca altera o banco.
+        using var scope = servidor.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<AuthDbContext>().Database.MigrateAsync();
         return servidor;
     }
 

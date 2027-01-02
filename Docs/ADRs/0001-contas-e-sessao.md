@@ -19,10 +19,10 @@ Os usuários do Vault serão migrados com o mesmo `Id` e hash de senha.
 6. Limite por IP no envio de login e registro (10 por minuto, configurável).
 7. Sessão com expiração deslizante de 8 horas. O ASP.NET Core só renova o cookie depois de metade do prazo,
    então a inatividade tolerada fica entre 4 e 8 horas.
-8. Migrations aplicadas apenas pelo comando `migrar`, nunca na subida do servidor.
+8. Migrations aplicadas fora do servidor (ADR 0002).
 
 ## Pendências
 
 - Atrás do Caddy, configurar `ForwardedHeaders`; sem isso, o limite por IP vale para todos juntos (etapa 5).
-- Persistir as chaves de proteção de dados em contêiner, ou cada reinício encerra as sessões (etapa 5).
+- As chaves de proteção de dados ficam num volume, sem criptografia em repouso (revisar na etapa 5).
 - Não há recuperação de senha (avaliar na etapa 4).
