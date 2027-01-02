@@ -24,6 +24,7 @@ jobs:
           dotnet build Lumia.Auth.slnx
           dotnet ef migrations add Descartavel --project Persistence --startup-project Persistence
           dotnet test Lumia.Auth.slnx
+          dotnet nuget why Server/Server.csproj Microsoft.Bcl.Cryptography
       - name: Compose com HTTPS
         if: always()
         run: |
