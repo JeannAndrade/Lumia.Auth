@@ -22,14 +22,10 @@ cp .env.example .env            # preencha a senha
 docker compose up --build -d    # banco, migrations e servidor em http://localhost:5100
 ```
 
-Para rodar o servidor fora do container:
+O banco não é publicado: só o servidor e o container `migrations` o acessam. Para consultá-lo:
 
 ```bash
-set -a; source .env; set +a
-docker compose stop server            # libera a porta 5100
-docker compose up -d db
-docker compose run --rm --build migrations
-dotnet run --project Server
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
 ## Testar
@@ -44,7 +40,8 @@ O GitHub Actions roda os mesmos testes em cada pull request e na `main` (`.githu
 
 ## Migrations
 
-A cada mudança de modelo, crie a migration e faça o commit dela:
+A cada mudança de modelo, crie a migration e faça o commit dela. O comando não conecta ao banco, mas
+exige as variáveis do `.env`:
 
 ```bash
 dotnet tool restore
