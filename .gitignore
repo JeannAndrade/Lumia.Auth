@@ -424,3 +424,7 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Chaves privadas geradas em execução local: nunca versionar.
+chaves/
+caddy-root.crt

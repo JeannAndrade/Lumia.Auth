@@ -14,6 +14,9 @@ public class AuthDbContext(DbContextOptions<AuthDbContext> options) : IdentityUs
     {
         base.OnModelCreating(builder);
 
+        // Tabelas do OpenIddict: sistemas registrados, autorizações e tokens.
+        builder.UseOpenIddict();
+
         builder.Entity<Usuario>(usuario =>
         {
             usuario.Property(u => u.Nome).IsRequired().HasMaxLength(Usuario.TamanhoMaximoDoNome);

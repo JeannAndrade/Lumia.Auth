@@ -23,6 +23,5 @@ Os usuários do Vault serão migrados com o mesmo `Id` e hash de senha.
 
 ## Pendências
 
-- Atrás do Caddy, configurar `ForwardedHeaders`; sem isso, o limite por IP vale para todos juntos (etapa 5).
 - As chaves de proteção de dados ficam num volume, sem criptografia em repouso (revisar na etapa 5).
 - Não há recuperação de senha (avaliar na etapa 4).

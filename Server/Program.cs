@@ -7,6 +7,7 @@ using NLog.Extensions.Logging;
 using Persistence.Context;
 using Persistence.Extensions;
 using Server.Extensions;
+using Server.OpenId;
 using Server.Seguranca;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -29,6 +30,11 @@ builder.Services.AdicionarLimiteDeTentativas();
 builder.Services.AddRazorPages();
 #endregion
 
+#region OpenID Connect
+builder.AdicionarOpenId();
+builder.AdicionarProxyReverso();
+#endregion
+
 #region Saúde
 builder.Services
     .AddHealthChecks()
@@ -37,6 +43,8 @@ builder.Services
 
 var app = builder.Build();
 
+// Precisa vir antes de tudo: define o IP e o esquema vistos pelo restante do pipeline.
+app.UsarProxyReverso();
 app.UseExceptionHandler("/erro");
 app.UseStaticFiles();
 app.UseRouting();
@@ -45,6 +53,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapRazorPages();
+app.MapearOpenId();
 app.MapLumiaHealthChecks();
 
 app.Run();

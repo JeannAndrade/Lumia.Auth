@@ -16,6 +16,7 @@ public class HealthCheckTests(PostgreSqlFixture banco) : IClassFixture<PostgreSq
         return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Testing");
+            builder.UseSetting("Chaves:Pasta", Directory.CreateTempSubdirectory("chaves").FullName);
             builder.UseSetting(VariaveisDoBanco.Host, (string)conexao["Host"]);
             builder.UseSetting(VariaveisDoBanco.Porta, porta ?? (string)conexao["Port"]);
             builder.UseSetting(VariaveisDoBanco.Usuario, (string)conexao["Username"]);

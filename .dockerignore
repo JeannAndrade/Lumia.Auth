@@ -28,3 +28,7 @@ Docs
 Dockerfile
 .dockerignore
 compose*.yaml
+
+# Chaves privadas e certificado nunca entram na imagem.
+**/chaves
+caddy-root.crt

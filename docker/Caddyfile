@@ -1,0 +1,5 @@
+# HTTPS na rede local com a autoridade certificadora interna do Caddy.
+auth.lumia.internal {
+	tls internal
+	reverse_proxy server:8080
+}

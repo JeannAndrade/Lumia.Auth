@@ -6,10 +6,13 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Persistence.Configuration;
 using Persistence.Context;
 using Persistence.Entidades;
+using Persistence.Extensions;
+using Server.OpenId;
 
 namespace Server.Test;
 
@@ -18,24 +21,46 @@ internal static class ServidorDeTeste
 {
     public const string Senha = "Senha-De-Teste-1";
 
-    public static async Task<WebApplicationFactory<Program>> CriarAsync(PostgreSqlFixture banco, int tentativas = 1_000)
+    public static async Task<WebApplicationFactory<Program>> CriarAsync(
+        PostgreSqlFixture banco, int tentativas = 1_000, string? arquivoDeSistemas = null)
     {
         var conexao = new DbConnectionStringBuilder { ConnectionString = banco.ConnectionString };
+        var configuracao = new Dictionary<string, string?>
+        {
+            [VariaveisDoBanco.Host] = (string)conexao["Host"],
+            [VariaveisDoBanco.Porta] = (string)conexao["Port"],
+            [VariaveisDoBanco.Usuario] = (string)conexao["Username"],
+            [VariaveisDoBanco.Senha] = (string)conexao["Password"],
+            [VariaveisDoBanco.Banco] = (string)conexao["Database"]
+        };
+
+        // Em produção quem migra é o container "migrations". Aqui é antes de o servidor subir,
+        // porque a subida já grava os sistemas no banco.
+        using (var provider = new ServiceCollection()
+            .AddLogging()
+            .AddPersistence(new ConfigurationBuilder().AddInMemoryCollection(configuracao).Build())
+            .BuildServiceProvider())
+        using (var scope = provider.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<AuthDbContext>().Database.MigrateAsync();
+        }
 
         var servidor = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Testing");
-            builder.UseSetting(VariaveisDoBanco.Host, (string)conexao["Host"]);
-            builder.UseSetting(VariaveisDoBanco.Porta, (string)conexao["Port"]);
-            builder.UseSetting(VariaveisDoBanco.Usuario, (string)conexao["Username"]);
-            builder.UseSetting(VariaveisDoBanco.Senha, (string)conexao["Password"]);
-            builder.UseSetting(VariaveisDoBanco.Banco, (string)conexao["Database"]);
+            foreach (var (chave, valor) in configuracao)
+                builder.UseSetting(chave, valor);
+
             builder.UseSetting("LimiteDeTentativas:Tentativas", tentativas.ToString());
+            builder.UseSetting(Chaves.ChaveDaPasta, Directory.CreateTempSubdirectory("chaves").FullName);
+
+            if (arquivoDeSistemas is not null)
+            {
+                builder.UseSetting(CatalogoDeSistemas.ChaveDoArquivo, arquivoDeSistemas);
+                builder.UseSetting("SEGREDO_DE_TESTE", SistemasDeTeste.Segredo);
+            }
         });
 
-        // Em produção quem migra é o container "migrations"; o servidor nunca altera o banco.
-        using var scope = servidor.Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<AuthDbContext>().Database.MigrateAsync();
         return servidor;
     }
 

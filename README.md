@@ -8,7 +8,7 @@ Servidor central de autenticação (OAuth 2.0 / OpenID Connect) das aplicações
 |---|---|
 | `Application` | Casos de uso |
 | `Persistence` | PostgreSQL e EF Core |
-| `Server` | Host: registro, login e saúde; OpenID nas próximas etapas |
+| `Server` | Host: registro, login, OpenID Connect e saúde |
 
 ## Requisitos
 
@@ -19,8 +19,44 @@ Servidor central de autenticação (OAuth 2.0 / OpenID Connect) das aplicações
 
 ```bash
 cp .env.example .env            # preencha a senha
-docker compose up --build -d    # banco, migrations e servidor em http://localhost:5100
+docker compose up --build -d    # banco, migrations, servidor e Caddy
 ```
+
+Endereço: <https://auth.lumia.internal>
+
+### Nome e certificado (uma vez por máquina)
+
+1. No Windows, como administrador, acrescente em `C:\Windows\System32\drivers\etc\hosts`:
+   `127.0.0.1 auth.lumia.internal`
+2. Com o compose no ar, copie o certificado da autoridade do Caddy:
+   `docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./caddy-root.crt`
+3. No PowerShell do Windows, como administrador, na pasta do arquivo:
+   `certutil -addstore -f Root caddy-root.crt`
+4. Feche e abra o navegador (o Firefox usa uma lista própria de certificados).
+
+Outros aparelhos da rede precisam da entrada no hosts, apontando para o IP desta máquina, e do certificado.
+
+### Cadastrar um sistema
+
+Edite `sistemas.json`, crie no `.env` a variável do segredo (32 caracteres ou mais, por exemplo
+`openssl rand -hex 32`) e rode `docker compose up -d --force-recreate server`.
+
+```json
+{
+  "Sistemas": [
+    {
+      "Id": "vault",
+      "Nome": "Vault",
+      "Api": "vault-api",
+      "VariavelDoSegredo": "LUMIA_AUTH_SEGREDO_VAULT",
+      "RedirectUris": ["https://vault.lumia.internal/signin-oidc"],
+      "PostLogoutRedirectUris": ["https://vault.lumia.internal/signout-callback-oidc"]
+    }
+  ]
+}
+```
+
+O arquivo é a fonte da verdade: um sistema retirado dele é apagado, com seus tokens.
 
 O banco não é publicado: só o servidor e o container `migrations` o acessam. Para consultá-lo:
 

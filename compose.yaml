@@ -1,4 +1,4 @@
-# Banco, migrations e servidor. O Caddy, com HTTPS na rede local, entra na etapa 5.
+# Banco, migrations, servidor e Caddy (HTTPS em https://auth.lumia.internal).
 name: lumia-auth
 
 x-banco: &banco
@@ -48,11 +48,18 @@ services:
       context: .
       target: server
     restart: unless-stopped
+    # Sem porta publicada: só o Caddy o alcança, por isso os cabeçalhos dele são aceitos.
     networks: [edge, data]
-    ports:
-      - "127.0.0.1:${LUMIA_AUTH_PORT:-5100}:8080"
-    environment: *banco
+    # Traz os segredos dos sistemas; o que está em "environment" tem precedência.
+    env_file: .env
+    environment:
+      <<: *banco
+      Proxy__Confiar: "true"
+      Sistemas__Arquivo: /app/sistemas.json
+      Chaves__Pasta: /app/chaves
     volumes:
+      - ./sistemas.json:/app/sistemas.json:ro
+      - server-chaves:/app/chaves
       - server-logs:/app/logs
       - server-keys:/home/app/.aspnet/DataProtection-Keys
     depends_on:
@@ -61,8 +68,29 @@ services:
       migrations:
         condition: service_completed_successfully
 
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "443:443"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Guarda a autoridade certificadora; se for apagado, é preciso confiar na nova.
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      edge: {}
+      # Os outros sistemas Lumia entram nesta rede e encontram o servidor por este nome.
+      lumia:
+        aliases: [auth.lumia.internal]
+    depends_on:
+      server:
+        condition: service_healthy
+
 networks:
-  edge: {}            # única rede com acesso externo; é por ela que a porta do servidor é publicada
+  edge: {}            # Caddy <-> server; é por ela que a porta 443 é publicada
+  lumia:
+    name: lumia       # compartilhada com os composes dos outros sistemas
   data:
     internal: true    # Server/migrations <-> banco, sem acesso externo
 
@@ -70,3 +98,6 @@ volumes:
   db-data:
   server-logs:
   server-keys:
+  server-chaves:
+  caddy-data:
+  caddy-config:

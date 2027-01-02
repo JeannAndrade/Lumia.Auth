@@ -71,8 +71,8 @@ WORKDIR /app
 ENV ASPNETCORE_URLS=http://+:8080
 
 # Únicas pastas graváveis pelo usuário não-root. Os volumes herdam este dono na primeira montagem.
-RUN mkdir -p /app/logs /home/app/.aspnet/DataProtection-Keys \
-  && chown -R "$APP_UID" /app/logs /home/app/.aspnet
+RUN mkdir -p /app/logs /app/chaves /home/app/.aspnet/DataProtection-Keys \
+  && chown -R "$APP_UID" /app/logs /app/chaves /home/app/.aspnet
 
 COPY --from=publish-server /app ./
 COPY --chmod=0555 docker/healthcheck.sh /usr/local/bin/healthcheck
