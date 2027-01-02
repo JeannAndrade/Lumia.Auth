@@ -139,7 +139,7 @@ public class OpenIdTests(PostgreSqlFixture banco) : IClassFixture<PostgreSqlFixt
         Assert.Equal(["vault-api"], token.Audiences);
         Assert.Equal(usuario, token.GetClaim("preferred_username").Value);
         Assert.DoesNotContain(token.Claims, c => c.Type is "name" or "email" or "role");
-        Assert.InRange(token.ValidTo - token.ValidFrom, TimeSpan.FromMinutes(14), TimeSpan.FromMinutes(15));
+        Assert.InRange(token.ValidTo - token.IssuedAt, TimeSpan.FromMinutes(14), TimeSpan.FromMinutes(15));
 
         await servidor.NoUsuarioAsync(usuario, (_, conta) =>
         {
