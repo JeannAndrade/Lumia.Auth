@@ -6,7 +6,6 @@ using LumiaFoundation.Logger.LoggerService;
 using NLog.Extensions.Logging;
 using Persistence.Context;
 using Persistence.Extensions;
-using Server.Comandos;
 using Server.Extensions;
 using Server.Seguranca;
 
@@ -37,19 +36,6 @@ builder.Services
 #endregion
 
 var app = builder.Build();
-
-if (args.Contains(MigrarBanco.Nome))
-{
-    using var cancelamento = new CancellationTokenSource();
-    Console.CancelKeyPress += (_, evento) =>
-    {
-        evento.Cancel = true;
-        cancelamento.Cancel();
-    };
-
-    await MigrarBanco.ExecutarAsync(app.Services, cancelamento.Token);
-    return;
-}
 
 app.UseExceptionHandler("/erro");
 app.UseStaticFiles();

@@ -1,10 +1,20 @@
-# Desenvolvimento: só o banco. O compose de produção, com o Caddy, entra na etapa 5.
+# Banco, migrations e servidor. O Caddy, com HTTPS na rede local, entra na etapa 5.
 name: lumia-auth
+
+x-banco: &banco
+  ASPNETCORE_ENVIRONMENT: Production
+  LUMIA_AUTH_DB_HOST: db
+  LUMIA_AUTH_DB_PORT: "5432"
+  LUMIA_AUTH_DB_USER: ${LUMIA_AUTH_DB_USER:?Defina LUMIA_AUTH_DB_USER}
+  LUMIA_AUTH_DB_PASS: ${LUMIA_AUTH_DB_PASS:?Defina LUMIA_AUTH_DB_PASS}
+  LUMIA_AUTH_DB_NAME: ${LUMIA_AUTH_DB_NAME:?Defina LUMIA_AUTH_DB_NAME}
+
 services:
   db:
     image: postgres:18
     restart: unless-stopped
     ports:
+      # Publicado só na própria máquina, para o dotnet run e ferramentas de banco.
       - "127.0.0.1:${LUMIA_AUTH_DB_PORT:-5432}:5432"
     environment:
       POSTGRES_USER: ${LUMIA_AUTH_DB_USER:?Defina LUMIA_AUTH_DB_USER}
@@ -14,10 +24,44 @@ services:
       # A partir do PostgreSQL 18, o volume é montado em /var/lib/postgresql.
       - db-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      # Por TCP: durante a inicialização, o Postgres só responde pelo socket local.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 10
+      start_period: 30s
+      start_interval: 2s
+
+  migrations:
+    image: lumia-auth-migrations
+    build:
+      context: .
+      target: migrations
+    restart: "no"
+    environment: *banco
+    depends_on:
+      db:
+        condition: service_healthy
+
+  server:
+    image: lumia-auth-server
+    build:
+      context: .
+      target: server
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${LUMIA_AUTH_PORT:-5100}:8080"
+    environment: *banco
+    volumes:
+      - server-logs:/app/logs
+      - server-keys:/home/app/.aspnet/DataProtection-Keys
+    depends_on:
+      db:
+        condition: service_healthy
+      migrations:
+        condition: service_completed_successfully
 
 volumes:
   db-data:
+  server-logs:
+  server-keys:
