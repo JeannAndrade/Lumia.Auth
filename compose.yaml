@@ -13,9 +13,7 @@ services:
   db:
     image: postgres:18
     restart: unless-stopped
-    ports:
-      # Publicado só na própria máquina, para o dotnet run e ferramentas de banco.
-      - "127.0.0.1:${LUMIA_AUTH_DB_PORT:-5432}:5432"
+    networks: [data]
     environment:
       POSTGRES_USER: ${LUMIA_AUTH_DB_USER:?Defina LUMIA_AUTH_DB_USER}
       POSTGRES_PASSWORD: ${LUMIA_AUTH_DB_PASS:?Defina LUMIA_AUTH_DB_PASS}
@@ -38,6 +36,7 @@ services:
       context: .
       target: migrations
     restart: "no"
+    networks: [data]
     environment: *banco
     depends_on:
       db:
@@ -49,6 +48,7 @@ services:
       context: .
       target: server
     restart: unless-stopped
+    networks: [edge, data]
     ports:
       - "127.0.0.1:${LUMIA_AUTH_PORT:-5100}:8080"
     environment: *banco
@@ -60,6 +60,11 @@ services:
         condition: service_healthy
       migrations:
         condition: service_completed_successfully
+
+networks:
+  edge: {}            # única rede com acesso externo; é por ela que a porta do servidor é publicada
+  data:
+    internal: true    # Server/migrations <-> banco, sem acesso externo
 
 volumes:
   db-data:
